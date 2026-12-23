@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>灯影镇 · 前摇</title>
+<style>
+  /* ===================== 素材命名表 =====================
+     images/bihua_lit.webp    壁画·全盛（4:1）
+     images/bihua_dark.webp   壁画·熄灭（4:1）
+     images/apprentice.png    学徒剪影（透明底，人物侧面朝左）
+     images/lamp.png          版式灯笼（透明底）
+     images/flame.png         火焰（透明底）
+     images/paper.jpg         宣纸肌理
+     缺图会自动降级成占位色块，不影响跑通时间轴。
+  ====================================================== */
+
+  :root{
+    --ink:#08070a;
+    --paper:#e8dcc4;
+    --gold:#f0c98a;
+    --u: min(1vh, 1.6vw);      /* 统一缩放单位：竖屏看高度、横屏看宽度 */
+    --lampH: min(32vh, 40vw);  /* 灯笼高度：第四幕的火苗、热区都跟着它 */
+  }
+  /* 竖屏：灯笼收小，免得顶出剪纸框的留白 */
+  @media (max-aspect-ratio: 1/1){
+    :root{--lampH: min(21vh, 44vw);}
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);}
+  body{-webkit-tap-highlight-color:transparent;}
+
+  /* 全屏舞台：宽高比自适应，任何屏幕都铺满 */
+  #stage{
+    position:fixed;inset:0;overflow:hidden;background:var(--ink);
+    height:100vh;height:100dvh;width:100vw;
+    touch-action:none;
+  }
+
+  .layer{position:absolute;inset:0;will-change:transform,opacity;}
+  .layer img{
+    position:absolute;top:0;left:0;
+    height:100%;width:auto;
+    object-fit:cover;object-position:center;
+    user-select:none;-webkit-user-drag:none;pointer-events:none;
+  }
+  /* min-width 只给两张壁画用：保证横移时有富余，不给小元素 */
+  #ly1 img,#ly2 img{min-width:100%;}
+
+  /* ---------- 1 全盛壁画 ---------- */
+  #ly1{z-index:1;}
+  #ly1 img{height:100%;width:auto;}
+
+  /* ---------- 2 熄灭壁画 ---------- */
+  #ly2{z-index:2;opacity:0;}
+  #ly2 img{height:100%;width:auto;}
+
+  /* ---------- 2b 空街：黑场里替换上去的第三幕舞台 ---------- */
+  #ly5{z-index:2;opacity:0;}
+  #ly5 img{height:100%;width:auto;}
+  /* 竖屏看不到街，把画面钉在右侧的石板街一带 */
+  @media (max-aspect-ratio: 1/1){ #ly5 img{ left: calc(-106vh); } }
+
+  /* ---------- 3 学徒剪影 ---------- */
+  #ly3{z-index:3;opacity:0;}
+  #ly3 .fig{
+    position:absolute;left:0;bottom:32vh;top:auto;
+    height:16vh;width:auto;max-width:60vw;
+    object-fit:contain;object-position:left bottom;
+    filter:drop-shadow(0 0 12px rgba(0,0,0,.85));
+  }
+  /* 剪影缺图时的占位：一块人形暗色块 */
+  #ly3 .ph-fig{
+    position:absolute;left:0;bottom:32vh;
+    height:16vh;width:7vh;
+    background:linear-gradient(180deg,#0a0708 60%,#0a0708 100%);
+    border-radius:46% 46% 8% 8%/16% 16% 6% 6%;
+  }
+
+  /* ---------- 4 灯笼 ---------- */
+  #ly4{z-index:5;opacity:0;}
+  #ly4 .lamp{
+    position:absolute;left:50%;top:56%;
+    height:var(--lampH);width:auto;max-width:76vw;
+    object-fit:contain;
+    transform:translate(-50%,-50%);
+  }
+  #ly4 .lamp.ph-lamp{
+    aspect-ratio:1/1.22;
+    background:radial-gradient(ellipse at 50% 45%,#ffe7b6,#e0903c 45%,#7a3f18 78%,rgba(60,30,12,0) 96%);
+  }
+  /* 灯焰：以零尺寸容器定位在灯芯，内部火苗图 + 暖光晕各自居中 */
+  #flame{
+    position:absolute;left:50%;top:58%;width:0;height:0;z-index:6;
+    opacity:0;pointer-events:none;
+  }
+  #flame .halo{
+    position:absolute;left:50%;top:50%;z-index:-1;
+    width:calc(var(--lampH) * .9);height:calc(var(--lampH) * 1.05);
+    transform:translate(-50%,-50%);
+    background:radial-gradient(ellipse at 50% 58%,
+      rgba(255,222,168,.42) 0%,rgba(255,168,74,.2) 42%,rgba(255,120,44,0) 72%);
+    mix-blend-mode:screen;filter:blur(4px);
+  }
+  #flame img{
+    position:absolute;left:50%;top:50%;
+    height:calc(var(--lampH) * .27);width:auto;
+    transform:translate(-50%,-50%);object-fit:contain;
+    filter:drop-shadow(0 0 10px rgba(255,172,84,.75));
+  }
+
+  /* ---------- 斑驳剥落块 ---------- */
+  #scabs{position:absolute;inset:0;z-index:4;pointer-events:none;}
+  .scab{
+    position:absolute;opacity:0;
+    background:radial-gradient(ellipse at 60% 40%,rgba(12,9,7,.92) 0%,rgba(24,18,14,.72) 45%,rgba(60,48,36,.28) 72%,rgba(60,48,36,0) 88%);
+    border-radius:48% 52% 42% 58%/55% 45% 58% 42%;
+    mix-blend-mode:multiply;
+  }
+
+  /* ---------- 转场黑场：灯灭瞬间压黑，趁黑换机位 ---------- */
+  #veil{
+    position:absolute;inset:0;z-index:11;pointer-events:none;
+    background:#060505;opacity:0;
+  }
+
+  /* ---------- 宣纸肌理 ---------- */
+  #grain{
+    position:absolute;inset:0;z-index:10;pointer-events:none;
+    opacity:.26;mix-blend-mode:multiply;background-repeat:repeat;
+    background-size:512px auto;
+  }
+
+  /* ---------- 暗角 ---------- */
+  #vignette{
+    position:absolute;inset:0;z-index:11;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse 74% 82% at 50% 52%,
+      rgba(4,4,6,0) 30%, rgba(4,4,6,.5) 72%, rgba(4,4,6,.95) 100%);
+  }
+
+  /* ---------- 字幕 ---------- */
+  #caption{
+    position:absolute;left:0;right:0;bottom:9vh;z-index:12;
+    text-align:center;opacity:0;pointer-events:none;
+    font-family:"Songti SC","STSong","SimSun",serif;
+    font-size:clamp(15px,calc(var(--u)*3),28px);
+    letter-spacing:.16em;line-height:1.9;
+    color:var(--paper);text-shadow:0 2px 14px rgba(0,0,0,.85);
+    padding:0 6vw;
+  }
+
+  /* ---------- 灯笼上的小字（样式沿用 index_v1） ---------- */
+  #lampText{
+    position:absolute;left:50%;
+    top:calc(56vh - var(--lampH) * .5 - 58px);z-index:13;
+    transform:translate(-50%,-50%);opacity:0;pointer-events:none;
+    font-family:"Songti SC","STSong","SimSun",serif;
+    font-size:clamp(14px,3vw,22px);
+    letter-spacing:.14em;white-space:nowrap;
+    color:#f3e3c3;text-shadow:0 0 18px rgba(255,190,120,.55);
+  }
+
+  /* ---------- 点火热区 ---------- */
+  #ignite{
+    position:absolute;left:50%;top:56%;z-index:14;
+    height:calc(var(--lampH) * 1.5);aspect-ratio:1/1;
+    transform:translate(-50%,-50%) scale(.92);
+    border-radius:50%;opacity:0;pointer-events:none;
+    cursor:pointer;
+  }
+  #ignite::after{
+    content:"";position:absolute;inset:30%;border-radius:50%;
+    box-shadow:0 0 0 1px rgba(255,214,150,0),0 0 22px rgba(255,180,90,0);
+    transition:box-shadow .35s;
+  }
+  #ignite:hover::after{
+    box-shadow:0 0 0 1px rgba(255,214,150,.45),0 0 32px rgba(255,180,90,.5);
+  }
+
+  /* ---------- 按钮 ---------- */
+  #skip{
+    position:absolute;right:max(14px,3vw);top:max(14px,3vh);z-index:20;
+    padding:8px 16px;opacity:0;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;letter-spacing:.12em;
+    color:#c9bda6;background:rgba(18,14,12,.55);
+    border:1px solid rgba(201,189,166,.32);border-radius:2px;
+    cursor:pointer;transition:color .3s,border-color .3s;
+  }
+  #skip:hover{color:#f2e6cd;border-color:rgba(242,230,205,.6);}
+
+  #enter{
+    position:absolute;left:50%;bottom:13vh;z-index:21;
+    transform:translate(-50%,10px);opacity:0;pointer-events:none;
+    padding:13px 36px;
+    font-family:"Songti SC","STSong",serif;
+    font-size:clamp(14px,calc(var(--u)*2.4),20px);
+    letter-spacing:.26em;color:#f4e6c6;
+    background:transparent;border:1px solid rgba(244,230,198,.55);
+    border-radius:2px;cursor:pointer;transition:all .35s;
+  }
+  #enter:hover{background:rgba(244,230,198,.1);letter-spacing:.32em;}
+
+  /* ---------- 火折子光标 ---------- */
+  body.lighted{
+    cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34'><circle cx='17' cy='17' r='5' fill='%23ffd27a'/><circle cx='17' cy='17' r='9.5' fill='none' stroke='%23ffd27a' stroke-opacity='.55' stroke-width='2'/></svg>") 17 17, pointer;
+  }
+
+  /* ---------- 竖屏微调：长卷只看一段，剪影放大 ---------- */
+  @media (orientation:portrait){
+    #ly3 .fig,#ly3 .ph-fig{height:16vh;bottom:32vh;}
+    #caption{bottom:14vh;}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <!-- 1 壁画全盛 -->
+  <div class="layer" id="ly1">
+    <img id="imgLit" src="images/bihua_lit.webp" alt=""
+         data-ph="linear-gradient(150deg,#2b2418,#6b4f2a 35%,#3d3120 70%,#191510)">
+  </div>
+
+  <!-- 2 壁画熄灭 -->
+  <div class="layer" id="ly2">
+    <img id="imgDark" src="images/dark_preview.jpg" alt=""
+         data-ph="linear-gradient(150deg,#101114,#26282c 42%,#15171a 76%,#0a0b0d)">
+  </div>
+
+  <!-- 2b 空街（第三幕舞台） -->
+  <div class="layer" id="ly5">
+    <img id="imgStreet" src="images/bihua_street.webp" alt=""
+         data-ph="linear-gradient(150deg,#1a1712,#2e2820 45%,#12100c)">
+  </div>
+
+  <!-- 3 学徒剪影 -->
+  <div class="layer" id="ly3">
+    <img class="fig" id="imgFig" src="images/apprentice_L.webp" alt="">
+    <div class="ph-fig" id="phFig"></div>
+  </div>
+
+  <!-- 4 灯笼 -->
+  <div class="layer" id="ly4">
+    <img class="lamp" id="imgLamp" src="images/lamp.webp" alt="">
+    <div class="lamp ph-lamp" id="phLamp"></div>
+  </div>
+
+  <div id="flame"><span class="halo"></span><img src="images/flame.webp" alt="" onerror="this.remove()"></div>
+
+  <div id="scabs"></div>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="veil"></div>
+
+  <div id="caption"></div>
+  <div id="lampText">一灯一影，幕上争锋</div>
+  <div id="ignite"></div>
+
+  <button id="skip">跳 过</button>
+  <button id="enter">进 入 游 戏</button>
+
+  <style>
+    #startGate{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:22px;cursor:pointer;text-align:center;
+      background:radial-gradient(ellipse at center,rgba(20,15,9,.94),rgba(5,4,3,.98));}
+    #startGate .gt{font-size:44px;letter-spacing:.42em;text-indent:.42em;color:#f0c98a;
+      text-shadow:0 0 26px rgba(240,201,138,.45);font-family:"STKaiti","KaiTi",serif;}
+    #startGate .gh{font-size:15px;letter-spacing:.28em;text-indent:.28em;color:rgba(232,220,196,.72);
+      animation:gatePulse 2.2s ease-in-out infinite;}
+    @keyframes gatePulse{0%,100%{opacity:.45}50%{opacity:1}}
+  </style>
+  <div id="startGate">
+    <div class="gt">影灯录</div>
+    <button type="button" id="playIntro" style="font:20px KaiTi,serif;color:#ffe0ab;padding:13px 35px;border:1px solid #d1a36b;background:linear-gradient(#9d4027,#6f2418);letter-spacing:.14em;cursor:pointer;box-shadow:inset 0 0 0 3px #502015">播放原版前摇动画</button><div class="gh" style="font-size:13px;letter-spacing:.1em">约22秒 · 原版音乐与配音 · 点击画面亦可播放</div>
+    <a href="game.html" id="gameMenuLink" style="font:16px KaiTi,serif;color:#f0c98a;text-decoration:none;padding:9px 22px;border:1px solid #b78c54;background:#251309;letter-spacing:.14em">跳过片头 · 游戏菜单</a>
+  </div>
+</div>
+
+<!-- GSAP：优先 CDN，CDN 不通时自动回落到本地 -->
+<script src="images/lib/gsap.min.js"></script>
+<script>
+if (!window.gsap) {
+  var s = document.createElement('script');
+  s.src = './images/lib/gsap.min.js';
+  s.onload = function () { window.__gsapReady && window.__gsapReady(); };
+  document.head.appendChild(s);
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 0. 配置：改词、改时长只动这里 ============ */
+  var CFG = {
+    total: 24,
+    caption: {
+      act1: '灯影镇，年年上元。灯不灭，影不散。',
+      act2: '可今年，总灯灭了。',
+      act3: '守灯人的孙女，提着一盏空灯，走进无人的街。'
+    },
+    // 旁白配音：文件缺失时自动静音，不影响画面
+    vo: {
+      act1: { src: 'audio/vo_act1.mp3', at: 0.55 },
+      act2: { src: 'audio/vo_act2.mp3', at: 7.9 },
+      act3: { src: 'audio/vo_act3.mp3', at: 12.9 }
+    },
+    voVolume: 0.9,
+    // 背景音乐：底噪垫子，缺文件自动静音
+    bgm: { src: 'audio/bgm.mp3', volume: 0.45, lowVolume: 0.24 }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage'), ly1 = $('ly1'), ly2 = $('ly2'), ly3 = $('ly3'), ly4 = $('ly4');
+  var caption = $('caption'), lampText = $('lampText'), flame = $('flame');
+  var ly5 = $('ly5');
+  var ignite = $('ignite'), skip = $('skip'), enter = $('enter');
+  var grain = $('grain'), vignette = $('vignette'), scabsBox = $('scabs');
+  var veil = $('veil');
+
+  var tl = null, fired = false, ready = false;
+
+  /* ============ 1. 素材缺图降级 ============ */
+  function fallback(img, phEl) {
+    if (!img) return;
+    function usePh() {
+      img.style.display = 'none';
+      if (phEl) phEl.style.display = '';
+    }
+    img.addEventListener('error', usePh);
+    if (img.complete && img.naturalWidth === 0) usePh();
+    img.addEventListener('load', function () { if (phEl) phEl.style.display = 'none'; });
+    if (phEl) phEl.style.display = 'none';
+  }
+  fallback($('imgFig'), $('phFig'));
+  fallback($('imgLamp'), $('phLamp'));
+  // 壁画：只铺背景色块兜底（不能把 img 藏掉，否则横移层就空了）
+  ['imgLit', 'imgDark'].forEach(function (id) {
+    var im = $(id);
+    im.addEventListener('error', function () {
+      im.style.backgroundImage = im.getAttribute('data-ph');
+      im.style.backgroundSize = 'cover';
+    });
+    if (im.complete && im.naturalWidth === 0) im.dispatchEvent(new Event('error'));
+  });
+
+  // 宣纸肌理兜底
+  var paper = new Image();
+  paper.onload = function () { grain.style.backgroundImage = 'url(images/paper.jpg)'; };
+  paper.onerror = function () {
+    grain.style.backgroundImage = 'radial-gradient(rgba(0,0,0,.18) 1px,transparent 1px)';
+    grain.style.backgroundSize = '4px 4px';
+    grain.style.opacity = .14;
+  };
+  paper.src = 'images/paper.jpg';
+
+  /* ============ 2. 剥落块：从右下角往外一片片显现 ============ */
+  (function buildScabs() {
+    var n = 9, frag = document.createDocumentFragment();
+    var spots = [
+      [92, 88, 26], [78, 96, 20], [98, 66, 18], [70, 82, 22],
+      [86, 58, 16], [62, 94, 18], [96, 40, 15], [74, 68, 17], [54, 86, 14]
+    ];
+    for (var i = 0; i < n; i++) {
+      var s = spots[i % spots.length];
+      var d = document.createElement('div');
+      d.className = 'scab';
+      d.style.left = (s[0] - s[2] / 2) + '%';
+      d.style.top = (s[1] - s[2] / 2) + '%';
+      d.style.width = s[2] + '%';
+      d.style.height = (s[2] * 0.62) + '%';
+      d.style.transform = 'rotate(' + ((i * 23) % 40 - 20) + 'deg)';
+      frag.appendChild(d);
+    }
+    scabsBox.appendChild(frag);
+  })();
+
+  /* ============ 3. 一条时间轴，22 秒，四个标签 ============ */
+  function build() {
+    var scabs = scabsBox.querySelectorAll('.scab');
+
+    tl = gsap.timeline({
+      paused: true,
+      defaults: { ease: 'power2.inOut' },
+      onComplete: readyToIgnite
+    });
+
+    /* ---- act1 0–6s：壁画横移 + 斑驳显现 ---- */
+    tl.addLabel('act1', 0);
+    tl.fromTo(ly1, { xPercent: 0 }, { xPercent: -25, duration: 6, ease: 'none' }, 0);
+    // 斑驳：从右下角开始，一片片错峰淡入
+    tl.to(scabs, {
+      opacity: 0.62, duration: 1.1, stagger: 0.42, ease: 'power1.out', immediateRender: false
+    }, 0.4);
+    tl.fromTo(caption, { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 1.4, onStart: setCap, onStartParams: ['act1'] }, 0.5)
+      .to(caption, { opacity: 0, duration: .9 }, 4.6);
+    tl.call(function () { playVO('act1'); }, null, CFG.vo.act1.at);
+
+    /* ---- act2 6–12.6s：熄灭版覆盖、推进、灯焰两颤而灭 ---- */
+    tl.addLabel('act2', 6);
+    tl.to(ly2, { opacity: 1, duration: 2, ease: 'power1.inOut' }, 6);
+    // 镜头推进 + 向街尾偏移（与 ly1 同向，避免交叉淡化时跳）
+    tl.to(ly1, { scale: 1.15, xPercent: -29, duration: 6.6, ease: 'power1.inOut' }, 6);
+    tl.fromTo(ly2, { scale: 1.02, xPercent: -2.5 },
+      { scale: 1.15, xPercent: -6.5, duration: 5.2, ease: 'power1.inOut' }, 6);
+    tl.to(vignette, { opacity: .9, duration: 4.2 }, 6.6);
+
+    // 总灯：先亮着，最后颤两下再灭
+    tl.set(ly4, { opacity: 1, scale: 1 }, 6.2);
+    tl.to(flame, { opacity: .85, duration: .8 }, 6.4);
+    tl.to(ly4, { scale: .985, duration: .16 }, 10.4)
+      .to(ly4, { scale: 1, duration: .16 }, 10.56)
+      .to(ly4, { opacity: .9, duration: .12 }, 10.72)
+      .to(ly4, { opacity: 0, scale: .82, duration: .3, ease: 'power2.in' }, 10.86)
+      .to(flame, { opacity: 0, duration: .2 }, 10.86);
+    // 灯灭即黑场：眼前一黑，趁黑把机位推进到街里
+    tl.to(veil, { opacity: .92, duration: .26, ease: 'power2.in' }, 10.86);
+    tl.call(function () { bgmFade(CFG.bgm.lowVolume, 2.4); }, null, 10.9);
+
+    tl.fromTo(caption, { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 1.1, onStart: setCap, onStartParams: ['act2'] }, 7.9)
+      .to(caption, { opacity: 0, duration: .8 }, 10.0);
+    tl.call(function () { playVO('act2'); }, null, CFG.vo.act2.at);
+
+    /* ---- act3 12.6–18s：剪影走进空街，两步一顿 ---- */
+    tl.addLabel('act3', 12.6);
+    // 黑场里换到街道近景机位（观众看不见这一下）
+    tl.set(ly5, { opacity: 1 }, 11.3);
+    tl.set(ly2, { opacity: 0 }, 11.3);
+    // 孙女在黑里就开始走，随视野恢复一起显出来
+    var por = window.matchMedia('(max-aspect-ratio: 1/1)').matches;
+    tl.fromTo(ly3, { opacity: 0, x: (por ? '54' : '71.4') + 'vw', y: (por ? '12.3' : '15') + 'vh', scale: 1 },
+      { opacity: 1, duration: .9 }, 12.2);
+    tl.to(veil, { opacity: 0, duration: 1.25, ease: 'power2.out' }, 12.4);
+    // 四段位移，每段之间留半拍停顿 = 两步一顿
+    // 新构图的对岸街面是一条随透视缓升的斜带：往街里去，脚要跟着抬高
+    // 沿石板街往里走：越走越远，位置向左上收、身形按透视缩小
+    var XS = por ? [40, 30, 24, 20] : [56.5, 45.4, 36, 23.5];
+    var YS = por ? [12.7, 8.7, 7.6, 5.7] : [7.5, 2.1, -.8, -6];
+    var SS = por ? [.9, .8, .72, .65] : [.9, .8, .7, .6];
+    for (var i = 0; i < XS.length; i++) {
+      var yy = YS[i];
+      tl.to(ly3, { x: XS[i] + 'vw', y: yy + 'vh', scale: SS[i],
+        duration: .85, ease: 'power1.inOut' }, 13.0 + i * 1.2);
+      tl.to(ly3, { y: (yy + 1.2) + 'vh', duration: .32 }, 13.0 + i * 1.2 + .42);
+      tl.to(ly3, { y: yy + 'vh', duration: .32 }, 13.0 + i * 1.2 + .74);
+    }
+    tl.fromTo(caption, { opacity: 0 },
+      { opacity: 1, duration: 1.2, onStart: setCap, onStartParams: ['act3'] }, 13.6)
+      .to(caption, { opacity: 0, duration: .9 }, 16.6);
+    tl.call(function () { playVO('act3'); }, null, CFG.vo.act3.at);
+
+    /* ---- act4 18–22s：剪纸灯框亮起、推空灯、出字、停住等点火 ---- */
+    tl.addLabel('act4', 18);
+    tl.to(ly3, { opacity: 0, duration: 1.1 }, 18);
+    tl.to(ly5, { scale: 1.25, xPercent: -8, duration: 4, ease: 'power2.inOut' }, 18);
+    tl.to(scabs, { opacity: .78, duration: 2.6 }, 18);
+    tl.set(ly4, { opacity: 0, scale: .72, y: 0 }, 18.2);
+    tl.to(ly4, { opacity: 1, scale: 1, duration: 2.6, ease: 'power2.out' }, 18.5);
+    tl.fromTo(lampText, { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 1.2, ease: 'power1.out' }, 20.3);
+    tl.call(playBGM, null, 18.6);
+    tl.to({}, { duration: .55 }, 21.45);   // 呼吸，停在 22s
+
+    return tl;
+  }
+
+  function setCap(k) { caption.textContent = CFG.caption[k] || ''; }
+
+  /* ============ 3b. 旁白配音 ============ */
+  var voEls = {}, voPending = null;
+  (function preloadVO() {
+    Object.keys(CFG.vo).forEach(function (k) {
+      var a = new Audio();
+      a.preload = 'auto';
+      a.src = CFG.vo[k].src;
+      a.volume = CFG.voVolume;
+      voEls[k] = a;
+    });
+  })();
+
+  function playVO(k) {
+    var a = voEls[k];
+    if (!a) return;
+    try { a.currentTime = 0; } catch (e) {}
+    var pr = a.play();
+    if (pr && pr.catch) {
+      pr.catch(function () {
+        // 浏览器拦了自动播放：记下这句和当时的时间，等用户触碰时若还赶得上就补播
+        voPending = { k: k, t: (tl ? tl.time() : 0) };
+      });
+    }
+  }
+
+  /* ============ 3c. 背景音乐 ============ */
+  var bgm = new Audio();
+  bgm.preload = 'auto';
+  bgm.loop = true;
+  bgm.src = CFG.bgm.src;
+  bgm.volume = 0;
+
+  var bgmDesired = CFG.bgm.volume, audioUnlocked = false;
+
+  function bgmFade(to, dur) {
+    bgmDesired = to;
+    if (!audioUnlocked) return;              // 还没解锁：只记目标音量
+    if (window.gsap) gsap.to(bgm, { volume: to, duration: dur === undefined ? 1.6 : dur, ease: 'power1.inOut', overwrite: true });
+    else bgm.volume = to;
+  }
+
+  function playBGM() { bgmFade(CFG.bgm.volume, 2.2); }
+
+  // 先静音预热：静音自动播放通常放行，媒体引擎一旦"热"了，解锁点击后立刻有声
+  function startBGM() {
+    bgm.muted = true;
+    bgm.volume = 0;
+    var pr = bgm.play();
+    if (pr && pr.catch) pr.catch(function () {});
+  }
+
+  // 用户第一次触摸：解除静音 + 补播被浏览器拦下的那句旁白
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    bgm.muted = false;
+    if (bgm.paused) { try { bgm.play().catch(function () {}); } catch (e) {} }
+    if (window.gsap) gsap.to(bgm, { volume: bgmDesired, duration: 1.0, ease: 'power1.inOut', overwrite: true });
+    else bgm.volume = bgmDesired;
+    if (voPending) {
+      var k = voPending.k;
+      var late = (tl ? tl.time() : 0) - voPending.t;   // 已经过了多久才解锁
+      voPending = null;
+      var a = voEls[k];
+      if (a && late < 3) { try { a.currentTime = 0; a.play().catch(function () {}); } catch (e) {} }
+    }
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, unlockAudio, { once: true, passive: true });
+  });
+
+  /* ============ 4. 停住之后：等点火（不可跳过） ============ */
+  function readyToIgnite() {
+    if (ready || fired) return;
+    ready = true;
+    if (tl) tl.pause();
+    document.body.classList.add('lighted');
+    gsap.set(ignite, { pointerEvents: 'auto' });
+    gsap.to(ignite, { opacity: 1, scale: 1, duration: .5 });
+    gsap.to(flame, { opacity: .16, scale: .34, duration: .9, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+  }
+
+  function igniteIt() {
+    if (fired) return;
+    fired = true;
+    gsap.killTweensOf([flame, ignite]);
+    gsap.set(ignite, { pointerEvents: 'none' });
+    gsap.to(ignite, { opacity: 0, duration: .25 });
+    gsap.to(ly4, { filter: 'brightness(1.75) drop-shadow(0 0 30px rgba(255,180,90,.9))', duration: .5 });
+    gsap.to(vignette, { opacity: .42, duration: 1.2 });
+    gsap.to(flame, { opacity: 1, scale: 1, duration: .45, ease: 'back.out(2)' });
+    gsap.to(flame, { scaleY: 1.14, scaleX: .93, skewX: 2.5, duration: .2, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: .5 });
+    gsap.to(lampText, { opacity: .3, duration: .4, delay: .4 });
+    gsap.delayedCall(0.6, function () {
+      if (tl) tl.kill();
+      showEnter();
+    });
+  }
+
+  function showEnter() {
+    document.body.classList.remove('lighted');
+    gsap.set(skip, { pointerEvents: 'none' });
+    gsap.to(skip, { opacity: 0, duration: .3 });
+    gsap.set(enter, { pointerEvents: 'auto' });
+    gsap.to(enter, { opacity: 1, y: 0, duration: .5 });
+  }
+
+  /* ============ 5. 跳过：直落第四幕末（点火仍需玩家自己点） ============ */
+  function jumpToEnd() {
+    if (!tl || fired) return;
+    Object.keys(voEls).forEach(function (k) { try { voEls[k].pause(); } catch (e) {} });
+    bgmFade(CFG.bgm.volume, 1.2);
+    gsap.killTweensOf([ly1, ly2, ly3, ly4, caption, lampText, flame, vignette]);
+    gsap.killTweensOf(scabsBox.querySelectorAll('.scab'));
+    caption.textContent = ''; gsap.set(caption, { opacity: 0 });
+    gsap.set(ly1, { opacity: 0 });
+    gsap.set(ly3, { opacity: 0 });
+    gsap.set(ly2, { opacity: 0 });
+    gsap.set(ly5, { opacity: 1, scale: 1.25, xPercent: -8 });
+    gsap.set(ly4, { opacity: 1, scale: 1 });
+    gsap.set(lampText, { opacity: 1 });
+    gsap.set(vignette, { opacity: .9 });
+    gsap.set(veil, { opacity: 0 });
+    gsap.set(skip, { pointerEvents: 'none' });
+    gsap.to(skip, { opacity: 0, duration: .3 });
+    tl.kill();
+    readyToIgnite();
+  }
+
+  /* ============ 6. 事件 ============ */
+  ignite.addEventListener('pointerdown', function (e) { e.preventDefault(); igniteIt(); });
+  skip.addEventListener('pointerdown', function (e) { e.preventDefault(); jumpToEnd(); });
+  enter.addEventListener('click', function () { enterLevel(); });
+
+  // 这里换成你的第一关入口
+  function enterLevel() {
+    // 进场即收声：音乐渐弱到 0 后彻底停下（第一关的音频之后由关卡自己接管）
+    if (window.gsap) {
+      gsap.to(bgm, {
+        volume: 0, duration: 1.2, ease: 'power1.inOut', overwrite: true,
+        onComplete: function () { try { bgm.pause(); } catch (e) {} }
+      });
+    } else {
+      bgm.volume = 0;
+      try { bgm.pause(); } catch (e) {}
+    }
+    gsap.to(stage, {
+      opacity: 0, duration: .8, onComplete: function () {
+        stage.style.display = 'none';
+        location.href = 'game.html';
+      }
+    });
+  }
+
+  // 调试：空格 = 点火 / 跳到末幕；?act=4 直接落末幕
+  window.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space') return;
+    e.preventDefault();
+    if (!started) return;
+    if (fired) return;
+    if (ready) igniteIt(); else jumpToEnd();
+  });
+
+  /* ============ 7. 启动 ============ */
+  var started = false;
+  function beginShow() {
+    if (started) return;
+    started = true;
+    var gate = $('startGate');
+    if (gate) {
+      gsap.to(gate, { opacity: 0, duration: .5, onComplete: function () { gate.style.display = 'none'; } });
+    }
+    unlockAudio();          // 解锁并淡入 BGM（内部已处理 unmute）
+    tl.play(0);             // 时间轴与三句配音在已解锁状态下启动，避免被拦截错过
+    gsap.to(skip, { opacity: 1, duration: .5, delay: 1.2, pointerEvents: 'auto' });
+    if (location.search.indexOf('act=4') > -1) setTimeout(jumpToEnd, 400);
+  }
+
+  function start() {
+    if (!window.gsap) return;                      // 等 GSAP（CDN 或本地回落）
+    tl = build();
+    tl.pause(0);                                   // 先冻结，等用户点击“开始”
+    var gate = $('startGate');
+    if (gate) gate.addEventListener('pointerdown', function (e) { if (e.target.id === 'gameMenuLink') return; e.preventDefault(); beginShow(); });
+    var playIntro = playIntro; if (playIntro) playIntro.addEventListener('click', beginShow);
+    window.addEventListener('keydown', function (e) {
+      if (!started && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); beginShow(); }
+    });
+  }
+
+  if (window.gsap) {
+    window.addEventListener('load', start);
+  } else {
+    window.__gsapReady = function () { window.addEventListener('load', start, { once: true }); };
+    if (document.readyState === 'complete') start();
+  }
+})();
+</script>
+</body>
+</html>
