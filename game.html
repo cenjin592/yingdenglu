@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>影灯录 · 四幕归灯</title>
+<link rel="stylesheet" href="assets/game-ui.css">
+</head>
+<body>
+<div id="wrap"><div id="frame">
+<canvas id="cv" width="960" height="540" aria-label="影灯录横版动作游戏"></canvas>
+<div id="tools"><button type="button" id="sound" aria-pressed="false">声音 M</button><button type="button" id="pause" title="暂停游戏 Esc">暂停</button><button type="button" id="full" title="切换全屏">全屏</button></div>
+<div id="endScene" aria-hidden="true"><img src="images/dark_preview.jpg" alt=""><img id="endLit" src="images/bihua_lit.webp" alt=""><div id="endLamps"></div><div id="endCaption"></div><button id="endSkip" type="button">跳过</button></div>
+<div id="over" role="dialog" aria-labelledby="ovt" aria-describedby="ovs">
+ <div id="panel">
+  <div id="chapter"></div>
+  <div id="lamps" aria-hidden="true"><img src="images/lamp.webp" alt=""><img src="images/lamp.webp" alt=""><img src="images/lamp.webp" alt=""><img src="images/lamp.webp" alt=""></div>
+  <h1 id="ovt"></h1><p id="ovs"></p>
+  <div id="rating" hidden></div><div id="stats" hidden></div>
+  <div id="chooser" hidden></div>
+  <div id="settings" hidden><label for="musicRange">背景音乐<input id="musicRange" type="range" min="0" max="100" step="5"><output id="musicVal"></output></label><label for="effectRange">战斗音效<input id="effectRange" type="range" min="0" max="100" step="5"><output id="effectVal"></output></label></div>
+  <div id="actions"><button type="button" id="ovb" class="primary">开始游戏</button><button type="button" id="secondary">关卡选择</button><button type="button" id="tertiary">片头动画</button></div>
+  <span id="keytip"></span>
+ </div>
+</div>
+<div id="loading">灯火微明 · 正在开幕</div>
+</div></div>
+<div id="hint"></div>
+<script src="assets/menu.js"></script><script src="audio/game-sound.js"></script><script src="level3.js"></script><script src="assets/game.js"></script>
+</body></html>
